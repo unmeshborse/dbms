@@ -1,0 +1,271 @@
+1.TOPIC:DDL Using MYSQL
+
+A.PB1
+	1.
+	
+	2.
+	
+	3.CREATE INDEX idx_account_no
+	ON Account(Account_no);
+	
+	4.CREATE VIEW Customer_Info AS
+	SELECT *
+	FROM Customer
+	WHERE Age < 45;
+	
+	5.CREATE VIEW Customer_Account_Info AS
+	SELECT 
+		c.CustID,
+		c.Name,
+		c.Cust_Address,
+		c.Phone_no,
+		c.Email_ID,
+		c.Age,
+		a.Account_no,
+		a.Date_Open
+	FROM Customer c
+	JOIN Account a
+	ON c.CustID = a.CustID
+	WHERE c.Age < 45;
+	
+	6.CREATE TABLE Branch_Seq (
+		Branch_ID INT AUTO_INCREMENT PRIMARY KEY,
+		Branch_Name VARCHAR(50),
+		Address VARCHAR(100)
+	);
+	
+	7.CREATE VIEW Branch_Info AS
+	SELECT *	
+	FROM Branch;
+
+B.PB2
+	1.
+	
+	2.
+	
+	3.CREATE VIEW Saving_Account AS
+	SELECT 
+		c.CustID,
+		c.Name,
+		c.Cust_Address,
+		c.Phone_no,
+		c.Email_ID,
+		c.Age,
+		a.Account_no,
+		a.Open_date,
+		a.Account_type,
+		a.Balance
+	FROM Customer c
+	JOIN Account a
+	ON c.CustID = a.CustID
+	WHERE a.Account_type = 'Saving Account'
+	AND a.Open_date = '2018-08-16';
+	
+	4.UPDATE Saving_Account
+	SET Cust_Address = 'Pune'
+	WHERE CustID = 103;
+	
+	5.CREATE VIEW Loan_Account AS
+	SELECT 
+		c.CustID,
+		c.Name,
+		c.Cust_Address,
+		c.Phone_no,
+		c.Email_ID,
+		c.Age,
+		a.Account_no,
+		a.Open_date,
+		a.Account_type,
+		a.Balance
+	FROM Customer c
+	JOIN Account a
+	ON c.CustID = a.CustID
+	WHERE a.Account_type = 'Loan Account'
+	AND a.Open_date = '2018-02-16';
+	
+	6.CREATE INDEX idx_customer_id
+	ON Customer(CustID);
+	
+	7.CREATE INDEX idx_branch_id
+	ON Branch(Branch_ID);
+	
+	8.CREATE TABLE Customer_Seq (
+		CustID INT AUTO_INCREMENT PRIMARY KEY,
+		Name VARCHAR(50),
+		Cust_Address VARCHAR(100),
+		Phone_no VARCHAR(15),
+		Email_ID VARCHAR(50),
+		Age INT
+	);
+	
+	9.CREATE VIEW Cust_info AS
+	SELECT *
+	FROM Branch;
+	
+2.TOPIC:DML using MYSQL
+
+A.PB3
+	1.ALTER TABLE Customer
+	ADD Email_Address VARCHAR(50);
+	
+	2.ALTER TABLE Customer
+	CHANGE Email_Address Email_ID VARCHAR(50);
+	
+	3.SELECT c.*, a.Balance
+	FROM Customer c
+	JOIN Account a
+	ON c.CustID = a.CustID
+	WHERE a.Balance = (
+		SELECT MAX(Balance)
+		FROM Account
+	);
+	
+	4.SELECT c.*, a.Account_type, a.Balance
+	FROM Customer c
+	JOIN Account a
+	ON c.CustID = a.CustID
+	WHERE a.Account_type = 'Saving Account'
+	AND a.Balance = (
+		SELECT MIN(Balance)
+		FROM Account
+		WHERE Account_type = 'Saving Account'
+	);
+	
+	5.SELECT *
+	FROM Customer
+	WHERE Cust_Address = 'Pune'
+	AND Age > 35;
+	
+	6.SELECT CustID, Name, Age
+	FROM Customer
+	ORDER BY Age ASC;
+	
+	7.SELECT a.Account_type, c.Name, a.Branch_ID
+	FROM Customer c
+	JOIN Account a
+	ON c.CustID = a.CustID
+	ORDER BY a.Account_type;
+
+
+B.PB4
+	1.ALTER TABLE Customer
+	MODIFY Email_Address VARCHAR(20);
+	
+	2.ALTER TABLE Customer
+	MODIFY Email_Address VARCHAR(20) NOT NULL;
+	
+	3.SELECT COUNT(*) AS Total_Customers
+	FROM Account
+	WHERE Balance > 50000;
+	
+	4.SELECT AVG(Balance) AS Average_Balance
+	FROM Account
+	WHERE Account_type = 'Saving Account';
+	
+	5.SELECT *
+	FROM Customer
+	WHERE Cust_Address = 'Pune'
+	OR Name LIKE 'A%';
+	
+	6.CREATE TABLE Saving_Account AS
+	SELECT Account_no, Branch_ID, CustID, Date_Open, Balance
+	FROM Account
+	WHERE Account_type = 'Saving Account';
+	
+	7.SELECT c.*
+	FROM Customer c
+	JOIN Account a
+	ON c.CustID = a.CustID
+	WHERE a.Balance >= 20000
+	ORDER BY c.Age;
+
+3.TOPIC:JOINS and SUBQURIES USING MYSQL.
+
+A.PB5
+	1.SELECT First_name, Last_name, Salary
+	FROM Employee
+	WHERE Salary > (
+		SELECT Salary
+		FROM Employee
+		WHERE Last_name = 'Singh'
+	);
+		
+	2.SELECT e.First_name, e.Last_name
+	FROM Employee e
+	JOIN Departments d
+	ON e.Department_id = d.Department_id
+	JOIN Locations l
+	ON d.Location_id = l.Location_id
+	WHERE e.Manager_id IS NOT NULL
+	AND l.Country_id = 'United States';
+		
+	3.SELECT First_name, Last_name, Salary
+	FROM Employee
+	WHERE Salary > (
+		SELECT AVG(Salary)
+		FROM Employee
+	);
+
+	4.SELECT 
+		e.Employee_id,
+		e.Last_name AS Employee_Name,
+		e.Manager_id,
+		m.Manager_name
+	FROM Employee e
+	JOIN Manager m
+	ON e.Manager_id = m.Manager_id;
+
+	5.SELECT First_name, Last_name, Hire_date
+	FROM Employee
+	WHERE Hire_date > (
+		SELECT Hire_date
+		FROM Employee
+		WHERE Last_name = 'Jones'
+	);
+
+6.TOPIC:TRIGGERS
+A.PB8
+	1.CREATE OR REPLACE TRIGGER trg_prevent_salary_decrease
+	BEFORE UPDATE OF salary ON Employee
+	FOR EACH ROW
+	BEGIN
+		IF :NEW.salary < :OLD.salary THEN
+			RAISE_APPLICATION_ERROR(-20001, 'Salary cannot be decreased.');
+		END IF;
+	END;
+	/
+	
+	
+	
+	
+	
+	
+	2.CREATE OR REPLACE TRIGGER trg_job_history
+	BEFORE UPDATE OF job_title ON Employee
+	FOR EACH ROW
+	BEGIN
+		IF :OLD.job_title <> :NEW.job_title THEN
+			INSERT INTO Job_History (
+				emp_id,
+				old_job_title,
+				old_dept_id,
+				start_date,
+				end_date
+			)
+			VALUES (
+				:OLD.emp_id,
+				:OLD.job_title,
+				:OLD.dept_id,
+				:OLD.DoJ,
+				SYSDATE
+			);
+		END IF;
+	END;
+	/
+
+
+
+	
+
+
+	
