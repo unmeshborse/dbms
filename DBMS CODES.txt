@@ -1,0 +1,1019 @@
+1.TOPIC:TRIGGERS
+A.PB1 Answers:
+	1.DELIMITER $$
+	CREATE TRIGGER trg_salary_backup
+	AFTER UPDATE ON Employee
+	FOR EACH ROW
+	BEGIN
+		IF OLD.salary <> NEW.salary THEN
+			INSERT INTO Salary_Backup (
+				emp_id,
+				old_salary,
+				new_salary,
+				salary_difference
+			)
+			VALUES (
+				OLD.emp_id,
+				OLD.salary,
+				NEW.salary,
+				NEW.salary - OLD.salary
+			);
+		END IF;
+	END$$
+	DELIMITER ;
+	
+	2.DELIMITER $$
+	CREATE TRIGGER trg_prevent_ceo_delete
+	BEFORE DELETE ON Employee
+	FOR EACH ROW
+	BEGIN
+		IF OLD.designation = 'CEO' THEN
+			SIGNAL SQLSTATE '45000'
+			SET MESSAGE_TEXT = 'Cannot delete CEO record';
+		END IF;
+	END$$
+	DELIMITER ;
+
+B.PB7
+	1.CREATE OR REPLACE TRIGGER trg_prevent_salary_decrease
+	BEFORE UPDATE OF salary ON Employee
+	FOR EACH ROW
+	BEGIN
+		IF :NEW.salary < :OLD.salary THEN
+			RAISE_APPLICATION_ERROR(-20001, 'Salary cannot be decreased.');
+		END IF;
+	END;
+	/
+	
+	2.CREATE OR REPLACE TRIGGER trg_job_history
+	BEFORE UPDATE OF job_title ON Employee
+	FOR EACH ROW
+	BEGIN
+		IF :OLD.job_title <> :NEW.job_title THEN
+			INSERT INTO Job_History (
+				emp_id,
+				old_job_title,
+				old_dept_id,
+				start_date,
+				end_date
+			)
+			VALUES (
+				:OLD.emp_id,
+				:OLD.job_title,
+				:OLD.dept_id,
+				:OLD.DoJ,
+				SYSDATE
+			);
+		END IF;
+	END;
+	/
+2.TOPIC:JOINS and SUBQURIES USING MYSQL.
+
+A.PB4
+	1.SELECT e.First_name, e.Last_name, e.Salary
+	FROM Employee e
+	JOIN Departments d
+	ON e.Department_id = d.Department_id
+	WHERE e.Salary > (
+    SELECT AVG(Salary)
+    FROM Employee
+	)
+	AND d.Department_name LIKE '%IT%';
+	
+	2.SELECT First_name, Last_name, Salary
+	FROM Employee
+	WHERE Salary = (
+		SELECT MIN(Salary)
+		FROM Employee
+	);
+	
+	3.SELECT e.Employee_id, e.First_name, e.Last_name, e.Salary
+	FROM Employee e
+	WHERE e.Salary > (
+		SELECT AVG(e2.Salary)
+		FROM Employee e2
+		WHERE e2.Department_id = e.Department_id
+	);
+	
+	4.SELECT d.Department_name, m.Manager_name, l.City
+	FROM Departments d
+	JOIN Manager m
+	ON d.Manager_id = m.Manager_id
+	JOIN Locations l
+	ON d.Location_id = l.Location_id;
+	
+	5.SELECT e.First_name, e.Last_name, e.Hire_date, e.Salary
+	FROM Employee e
+	WHERE e.Job_title LIKE '%Manager%'
+	AND TIMESTAMPDIFF(YEAR, e.Hire_date, CURDATE()) > 15;
+	
+B.PB11
+	1.SELECT First_name, Last_name, Salary
+	FROM Employee
+	WHERE Salary > (
+		SELECT Salary
+		FROM Employee
+		WHERE Last_name = 'Singh'
+	);
+		
+	2.SELECT e.First_name, e.Last_name
+	FROM Employee e
+	JOIN Departments d
+	ON e.Department_id = d.Department_id
+	JOIN Locations l
+	ON d.Location_id = l.Location_id
+	WHERE e.Manager_id IS NOT NULL
+	AND l.Country_id = 'United States';
+		
+	3.SELECT First_name, Last_name, Salary
+	FROM Employee
+	WHERE Salary > (
+		SELECT AVG(Salary)
+		FROM Employee
+	);
+
+	4.SELECT 
+		e.Employee_id,
+		e.Last_name AS Employee_Name,
+		e.Manager_id,
+		m.Manager_name
+	FROM Employee e
+	JOIN Manager m
+	ON e.Manager_id = m.Manager_id;
+
+	5.SELECT First_name, Last_name, Hire_date
+	FROM Employee
+	WHERE Hire_date > (
+		SELECT Hire_date
+		FROM Employee
+		WHERE Last_name = 'Jones'
+	);
+	
+3.TOPIC:DML using MYSQL
+A.PB6
+	1.ALTER TABLE Customer
+	MODIFY Email_Address VARCHAR(20);
+	
+	2.ALTER TABLE Customer
+	MODIFY Email_Address VARCHAR(20) NOT NULL;
+	
+	3.SELECT COUNT(*) AS Total_Customers
+	FROM Account
+	WHERE Balance > 50000;
+	
+	4.SELECT AVG(Balance) AS Average_Balance
+	FROM Account
+	WHERE Account_type = 'Saving Account';
+	
+	5.SELECT *
+	FROM Customer
+	WHERE Cust_Address = 'Pune'
+	OR Name LIKE 'A%';
+	
+	6.CREATE TABLE Saving_Account AS
+	SELECT Account_no, Branch_ID, CustID, Date_Open, Balance
+	FROM Account
+	WHERE Account_type = 'Saving Account';
+	
+	7.SELECT c.*
+	FROM Customer c
+	JOIN Account a
+	ON c.CustID = a.CustID
+	WHERE a.Balance >= 20000
+	ORDER BY c.Age;
+
+B.PB13
+	1.ALTER TABLE Customer
+	ADD Email_Address VARCHAR(50);
+	
+	2.ALTER TABLE Customer
+	CHANGE Email_Address Email_ID VARCHAR(50);
+	
+	3.SELECT c.*, a.Balance
+	FROM Customer c
+	JOIN Account a
+	ON c.CustID = a.CustID
+	WHERE a.Balance = (
+		SELECT MAX(Balance)
+		FROM Account
+	);
+	
+	4.SELECT c.*, a.Account_type, a.Balance
+	FROM Customer c
+	JOIN Account a
+	ON c.CustID = a.CustID
+	WHERE a.Account_type = 'Saving Account'
+	AND a.Balance = (
+		SELECT MIN(Balance)
+		FROM Account
+		WHERE Account_type = 'Saving Account'
+	);
+	
+	5.SELECT *
+	FROM Customer
+	WHERE Cust_Address = 'Pune'
+	AND Age > 35;
+	
+	6.SELECT CustID, Name, Age
+	FROM Customer
+	ORDER BY Age ASC;
+	
+	7.SELECT a.Account_type, c.Name, a.Branch_ID
+	FROM Customer c
+	JOIN Account a
+	ON c.CustID = a.CustID
+	ORDER BY a.Account_type;
+	
+4.TOPIC:DDL Using MYSQL
+
+A.PB8
+	1.
+	
+	2.
+	
+	3.CREATE INDEX idx_account_no
+	ON Account(Account_no);
+	
+	4.CREATE VIEW Customer_Info AS
+	SELECT *
+	FROM Customer
+	WHERE Age < 45;
+	
+	5.CREATE VIEW Customer_Account_Info AS
+	SELECT 
+		c.CustID,
+		c.Name,
+		c.Cust_Address,
+		c.Phone_no,
+		c.Email_ID,
+		c.Age,
+		a.Account_no,
+		a.Date_Open
+	FROM Customer c
+	JOIN Account a
+	ON c.CustID = a.CustID
+	WHERE c.Age < 45;
+	
+	6.CREATE TABLE Branch_Seq (
+		Branch_ID INT AUTO_INCREMENT PRIMARY KEY,
+		Branch_Name VARCHAR(50),
+		Address VARCHAR(100)
+	);
+	
+	7.CREATE VIEW Branch_Info AS
+	SELECT *	
+	FROM Branch;
+
+B.PB16
+	1.
+	
+	2.
+	
+	3.CREATE VIEW Saving_Account AS
+	SELECT 
+		c.CustID,
+		c.Name,
+		c.Cust_Address,
+		c.Phone_no,
+		c.Email_ID,
+		c.Age,
+		a.Account_no,
+		a.Open_date,
+		a.Account_type,
+		a.Balance
+	FROM Customer c
+	JOIN Account a
+	ON c.CustID = a.CustID
+	WHERE a.Account_type = 'Saving Account'
+	AND a.Open_date = '2018-08-16';
+	
+	4.UPDATE Saving_Account
+	SET Cust_Address = 'Pune'
+	WHERE CustID = 103;
+	
+	5.CREATE VIEW Loan_Account AS
+	SELECT 
+		c.CustID,
+		c.Name,
+		c.Cust_Address,
+		c.Phone_no,
+		c.Email_ID,
+		c.Age,
+		a.Account_no,
+		a.Open_date,
+		a.Account_type,
+		a.Balance
+	FROM Customer c
+	JOIN Account a
+	ON c.CustID = a.CustID
+	WHERE a.Account_type = 'Loan Account'
+	AND a.Open_date = '2018-02-16';
+	
+	6.CREATE INDEX idx_customer_id
+	ON Customer(CustID);
+	
+	7.CREATE INDEX idx_branch_id
+	ON Branch(Branch_ID);
+	
+	8.CREATE TABLE Customer_Seq (
+		CustID INT AUTO_INCREMENT PRIMARY KEY,
+		Name VARCHAR(50),
+		Cust_Address VARCHAR(100),
+		Phone_no VARCHAR(15),
+		Email_ID VARCHAR(50),
+		Age INT
+	);
+	
+	9.CREATE VIEW Cust_info AS
+	SELECT *
+	FROM Branch;
+	
+5.TOPIC:CRUD OPERATIONS
+
+A.PB9
+	use SocialDB
+	db.createCollection("Social_Media")
+	db.Social_Media.insertMany([
+  {
+    User_Id: 1,
+    User_Name: "Aarav",
+    No_of_Posts: 120,
+    No_of_Friends: 6,
+    Friends_List: ["Vihaan", "Aditya", "Rohan", "Kabir", "Om", "Yash"],
+    Interests: ["Cricket", "Music", "Travel"]
+  },
+  {
+    User_Id: 2,
+    User_Name: "Vihaan",
+    No_of_Posts: 85,
+    No_of_Friends: 4,
+    Friends_List: ["Aarav", "Rohan", "Om", "Dev"],
+    Interests: ["Gaming", "Movies"]
+  },
+  {
+    User_Id: 3,
+    User_Name: "Aditya",
+    No_of_Posts: 150,
+    No_of_Friends: 7,
+    Friends_List: ["Aarav", "Kabir", "Yash", "Dev", "Raj", "Om", "Rohan"],
+    Interests: ["Football", "Fitness"]
+  },
+  {
+    User_Id: 4,
+    User_Name: "Rohan",
+    No_of_Posts: 60,
+    No_of_Friends: 3,
+    Friends_List: ["Aarav", "Vihaan", "Om"],
+    Interests: ["Reading", "Music"]
+  },
+  {
+    User_Id: 5,
+    User_Name: "Kabir",
+    No_of_Posts: 200,
+    No_of_Friends: 8,
+    Friends_List: ["Aarav", "Aditya", "Yash", "Raj", "Dev", "Om", "Rohan", "Vihaan"],
+    Interests: ["Coding", "Gaming"]
+  },
+  {
+    User_Id: 6,
+    User_Name: "Om",
+    No_of_Posts: 95,
+    No_of_Friends: 5,
+    Friends_List: ["Aarav", "Vihaan", "Rohan", "Dev", "Kabir"],
+    Interests: ["Photography", "Travel"]
+  },
+  {
+    User_Id: 7,
+    User_Name: "Yash",
+    No_of_Posts: 180,
+    No_of_Friends: 6,
+    Friends_List: ["Aarav", "Aditya", "Kabir", "Raj", "Om", "Dev"],
+    Interests: ["Cricket", "Fitness"]
+  },
+  {
+    User_Id: 8,
+    User_Name: "Dev",
+    No_of_Posts: 45,
+    No_of_Friends: 3,
+    Friends_List: ["Vihaan", "Om", "Raj"],
+    Interests: ["Movies", "Music"]
+  },
+  {
+    User_Id: 9,
+    User_Name: "Raj",
+    No_of_Posts: 130,
+    No_of_Friends: 6,
+    Friends_List: ["Aditya", "Kabir", "Yash", "Dev", "Om", "Aarav"],
+    Interests: ["Coding", "Chess"]
+  },
+  {
+    User_Id: 10,
+    User_Name: "Neha",
+    No_of_Posts: 70,
+    No_of_Friends: 4,
+    Friends_List: ["Pooja", "Sneha", "Riya", "Anaya"],
+    Interests: ["Dance", "Music"]
+  },
+  {
+    User_Id: 11,
+    User_Name: "Pooja",
+    No_of_Posts: 110,
+    No_of_Friends: 6,
+    Friends_List: ["Neha", "Sneha", "Riya", "Anaya", "Isha", "Priya"],
+    Interests: ["Travel", "Reading"]
+  },
+  {
+    User_Id: 12,
+    User_Name: "Sneha",
+    No_of_Posts: 90,
+    No_of_Friends: 5,
+    Friends_List: ["Neha", "Pooja", "Riya", "Isha", "Priya"],
+    Interests: ["Art", "Movies"]
+  },
+  {
+    User_Id: 13,
+    User_Name: "Riya",
+    No_of_Posts: 160,
+    No_of_Friends: 7,
+    Friends_List: ["Neha", "Pooja", "Sneha", "Anaya", "Isha", "Priya", "Meera"],
+    Interests: ["Photography", "Fashion"]
+  },
+  {
+    User_Id: 14,
+    User_Name: "Anaya",
+    No_of_Posts: 55,
+    No_of_Friends: 3,
+    Friends_List: ["Neha", "Riya", "Isha"],
+    Interests: ["Cooking", "Music"]
+  },
+  {
+    User_Id: 15,
+    User_Name: "Isha",
+    No_of_Posts: 210,
+    No_of_Friends: 8,
+    Friends_List: ["Pooja", "Sneha", "Riya", "Anaya", "Priya", "Meera", "Neha", "Aarav"],
+    Interests: ["Fitness", "Travel"]
+  },
+  {
+    User_Id: 16,
+    User_Name: "Priya",
+    No_of_Posts: 75,
+    No_of_Friends: 4,
+    Friends_List: ["Pooja", "Sneha", "Riya", "Isha"],
+    Interests: ["Reading", "Dance"]
+  },
+  {
+    User_Id: 17,
+    User_Name: "Meera",
+    No_of_Posts: 140,
+    No_of_Friends: 6,
+    Friends_List: ["Riya", "Isha", "Priya", "Neha", "Pooja", "Sneha"],
+    Interests: ["Art", "Travel"]
+  },
+  {
+    User_Id: 18,
+    User_Name: "Arjun",
+    No_of_Posts: 35,
+    No_of_Friends: 2,
+    Friends_List: ["Aarav", "Dev"],
+    Interests: ["Gaming", "Coding"]
+  },
+  {
+    User_Id: 19,
+    User_Name: "Kunal",
+    No_of_Posts: 125,
+    No_of_Friends: 6,
+    Friends_List: ["Arjun", "Raj", "Kabir", "Yash", "Dev", "Om"],
+    Interests: ["Cricket", "Chess"]
+  },
+  {
+    User_Id: 20,
+    User_Name: "Sahil",
+    No_of_Posts: 105,
+    No_of_Friends: 5,
+    Friends_List: ["Kunal", "Arjun", "Raj", "Dev", "Om"],
+    Interests: ["Movies", "Football"]
+  }
+])
+
+	1.db.Social_Media.find().pretty()
+	
+	2.db.Social_Media.find(
+	{ No_of_Posts: { $gt: 100 } }
+	).pretty()
+	
+	3.db.Social_Media.find(
+	{},
+	{ _id: 0, User_Name: 1, Friends_List: 1 }
+	).pretty()
+	
+	4.db.Social_Media.find(
+	{ No_of_Friends: { $gt: 5 } },
+	{ _id: 0, User_Id: 1, Friends_List: 1 }
+	).pretty()
+	
+	5.db.Social_Media.find().sort(
+	{ No_of_Posts: -1 }
+	).pretty()
+
+B.PB17
+	use StudentDB
+	db.createCollection("Student")
+	db.Student.insertMany([
+  {
+    Roll_No: "A01",
+    Name: "Aarav",
+    Class: "SE",
+    Marks: 78,
+    Address: "Pune",
+    Enrolled_Courses: ["DBMS", "TOC", "OOP"]
+  },
+  {
+    Roll_No: "A02",
+    Name: "Neha",
+    Class: "TE",
+    Marks: 65,
+    Address: "Mumbai",
+    Enrolled_Courses: ["CNS", "DBMS"]
+  },
+  {
+    Roll_No: "A03",
+    Name: "Rohan",
+    Class: "SE",
+    Marks: 45,
+    Address: "Nashik",
+    Enrolled_Courses: ["TOC", "OOP"]
+  },
+  {
+    Roll_No: "A04",
+    Name: "Priya",
+    Class: "BE",
+    Marks: 90,
+    Address: "Nagpur",
+    Enrolled_Courses: ["AI", "ML", "DBMS"]
+  },
+  {
+    Roll_No: "A05",
+    Name: "Kabir",
+    Class: "TE",
+    Marks: 38,
+    Address: "Pune",
+    Enrolled_Courses: ["TOC", "CNS"]
+  },
+  {
+    Roll_No: "A06",
+    Name: "Sneha",
+    Class: "SE",
+    Marks: 15,
+    Address: "Kolhapur",
+    Enrolled_Courses: ["OOP", "DBMS"]
+  },
+  {
+    Roll_No: "A07",
+    Name: "Yash",
+    Class: "TE",
+    Marks: 82,
+    Address: "Pune",
+    Enrolled_Courses: ["DBMS", "TOC", "AI"]
+  },
+  {
+    Roll_No: "A08",
+    Name: "Isha",
+    Class: "BE",
+    Marks: 55,
+    Address: "Solapur",
+    Enrolled_Courses: ["ML", "AI"]
+  },
+  {
+    Roll_No: "A09",
+    Name: "Dev",
+    Class: "SE",
+    Marks: 25,
+    Address: "Satara",
+    Enrolled_Courses: ["CNS", "TOC"]
+  },
+  {
+    Roll_No: "A10",
+    Name: "Anaya",
+    Class: "TE",
+    Marks: 72,
+    Address: "Pune",
+    Enrolled_Courses: ["DBMS", "ML"]
+  }
+])
+	1.db.Student.find(
+	{ Enrolled_Courses: { $all: ["DBMS", "TOC"] } },
+	{ _id: 0, Name: 1 }
+	).pretty()
+	
+	2.db.Student.find(
+	{
+	$or: [
+		{ Marks: { $gt: 50 } },
+		{ Class: "TE" }
+	]
+  },
+  { _id: 0, Roll_No: 1, Class: 1 }
+	).pretty()
+	
+	3.db.Student.replaceOne(
+	{ Roll_No: "A10" },
+	{
+		Roll_No: "A10",
+		Name: "Anaya Sharma",
+		Class: "BE",
+		Marks: 88,
+		Address: "Pimpri Pune",
+		Enrolled_Courses: ["DBMS", "TOC", "AI"]
+	}
+	)
+	
+	4db.Student.find(
+	{},
+	{ _id: 0, Name: 1, Marks: 1 }
+	).sort({ Marks: -1 }).skip(2).limit(2).pretty()
+	
+	5.db.Student.deleteMany(
+	{ Marks: { $lt: 20 } }
+	)
+	
+	6.db.Student.deleteOne({})
+	
+6.TOPIC:PROCEDURES/FUNCTION
+
+A.PB3
+	1.DELIMITER $$
+	CREATE PROCEDURE CALC_INTEREST(
+		IN P_ACC_NO INT,
+		IN P_RATE DECIMAL(5,2)
+	)
+	BEGIN
+		DECLARE V_BALANCE DECIMAL(10,2);
+		DECLARE V_YEARS INT;
+		DECLARE V_INTEREST DECIMAL(10,2);
+
+		-- Fetch data
+		SELECT Balance, NoOfYears
+		INTO V_BALANCE, V_YEARS
+		FROM Account
+		WHERE Account_No = P_ACC_NO;
+
+		-- Calculate Simple Interest
+		SET V_INTEREST = (V_BALANCE * P_RATE * V_YEARS) / 100;
+
+		-- Insert into Earned_Interest
+		INSERT INTO Earned_Interest(Account_No, Interest_Amt)
+		VALUES (P_ACC_NO, V_INTEREST);
+
+		-- Display result
+		SELECT * FROM Earned_Interest;
+
+	END$$
+
+	DELIMITER ;
+	
+	#CALL CALC_INTEREST(101, 5);
+	
+	2.DELIMITER $$
+	CREATE FUNCTION COUNT_ACCOUNTS()
+	RETURNS INT
+	DETERMINISTIC
+	BEGIN
+		DECLARE V_COUNT INT;
+		SELECT COUNT(*)
+		INTO V_COUNT
+		FROM Account
+		WHERE Balance > 50000;
+		RETURN V_COUNT;
+	END$$
+
+	DELIMITER ;
+	
+	#SELECT COUNT_ACCOUNTS();
+
+B.PB12
+
+	1.DELIMITER $$
+	CREATE PROCEDURE Update_Commission()
+	BEGIN
+		UPDATE Employee
+		SET commission =
+			CASE
+				WHEN salary > 10000 THEN salary * 0.004
+				WHEN salary < 10000 AND TIMESTAMPDIFF(YEAR, DoJ, CURDATE()) > 10 THEN salary * 0.0035
+				WHEN salary < 3000 THEN salary * 0.0025
+				ELSE salary * 0.0015
+			END;
+
+		SELECT * FROM Employee;
+	END$$
+	DELIMITER ;
+	
+	#CALL Update_Commission();
+	
+	2.DELIMITER $$
+	CREATE FUNCTION Get_Manager_Name(P_DEPT_ID INT)
+	RETURNS VARCHAR(50)
+	DETERMINISTIC
+	BEGIN
+		DECLARE M_NAME VARCHAR(50);
+		SELECT emp_name
+		INTO M_NAME
+		FROM Employee
+		WHERE dept_id = P_DEPT_ID
+		AND job_title = 'Manager'
+		LIMIT 1;
+		RETURN M_NAME;
+	END$$
+	DELIMITER ;
+	
+	#SELECT Get_Manager_Name(10);
+	
+7.TOPIC:Aggregation And INdexing
+
+A.PB2
+	use MovieDB
+	
+	db.createCollection("Movies_Data")
+	
+	db.Movies_Data.insertMany([
+	{ Movie_ID: 1, Movie_Name: "Dangal", Director: "Nitesh Tiwari", Genre: "Sports", BoxOfficeCollection: 2000 },
+	{ Movie_ID: 2, Movie_Name: "Lagaan", Director: "Ashutosh Gowariker", Genre: "Sports", BoxOfficeCollection: 650 },
+	{ Movie_ID: 3, Movie_Name: "3 Idiots", Director: "Rajkumar Hirani", Genre: "Comedy", BoxOfficeCollection: 460 },
+	{ Movie_ID: 4, Movie_Name: "PK", Director: "Rajkumar Hirani", Genre: "Comedy", BoxOfficeCollection: 850 },
+	{ Movie_ID: 5, Movie_Name: "Pathaan", Director: "Siddharth Anand", Genre: "Action", BoxOfficeCollection: 1050 },
+	{ Movie_ID: 6, Movie_Name: "War", Director: "Siddharth Anand", Genre: "Action", BoxOfficeCollection: 475 },
+	{ Movie_ID: 7, Movie_Name: "Bahubali 2", Director: "S. S. Rajamouli", Genre: "Action", BoxOfficeCollection: 1810 },
+	{ Movie_ID: 8, Movie_Name: "RRR", Director: "S. S. Rajamouli", Genre: "Action", BoxOfficeCollection: 1250 },
+	{ Movie_ID: 9, Movie_Name: "Taare Zameen Par", Director: "Aamir Khan", Genre: "Drama", BoxOfficeCollection: 135 },
+	{ Movie_ID: 10, Movie_Name: "Chhichhore", Director: "Nitesh Tiwari", Genre: "Drama", BoxOfficeCollection: 215 }
+	])
+	
+	db.Movies_Data.find().pretty()
+	
+	1.db.Movies_Data.aggregate([
+	{
+		$group: {
+		_id: "$Director",
+		Total_Movies: { $sum: 1 }
+		}
+	}
+	])
+	
+	2.db.Movies_Data.aggregate([
+	{ $sort: { Genre: 1, BoxOfficeCollection: -1 } },
+	{
+		$group: {
+		_id: "$Genre",
+		Movie_Name: { $first: "$Movie_Name" },
+		Director: { $first: "$Director" },
+		Highest_Collection: { $first: "$BoxOfficeCollection" }
+		}
+	}
+	])
+	
+	3.db.Movies_Data.aggregate([
+	{ $sort: { Genre: 1, BoxOfficeCollection: -1 } },
+	{
+		$group: {
+		_id: "$Genre",
+		Movie_Name: { $first: "$Movie_Name" },
+		Director: { $first: "$Director" },
+		Highest_Collection: { $first: "$BoxOfficeCollection" }
+		}
+	},
+	{ $sort: { Highest_Collection: 1 } }
+	])
+	
+	4.db.Movies_Data.createIndex({ Movie_ID: 1 })
+	
+	5.db.Movies_Data.createIndex({ Movie_Name: 1, Director: 1 })
+	
+	6.db.Movies_Data.dropIndex({ Movie_ID: 1 })
+	
+	7.db.Movies_Data.dropIndex({ Movie_Name: 1, Director: 1 })
+	
+B.PB14
+	use CollegeDB
+	db.createCollection("Student_Data")
+	db.Student_Data.insertMany([
+	{ Student_ID: 1, Student_Name: "Amit", Department: "Computer", Marks: 85 },
+	{ Student_ID: 2, Student_Name: "Sneha", Department: "Computer", Marks: 78 },
+	{ Student_ID: 3, Student_Name: "Rahul", Department: "IT", Marks: 88 },
+	{ Student_ID: 4, Student_Name: "Priya", Department: "IT", Marks: 92 },
+	{ Student_ID: 5, Student_Name: "Om", Department: "ENTC", Marks: 74 },
+	{ Student_ID: 6, Student_Name: "Riya", Department: "ENTC", Marks: 81 },
+	{ Student_ID: 7, Student_Name: "Karan", Department: "Mechanical", Marks: 69 },
+	{ Student_ID: 8, Student_Name: "Neha", Department: "Mechanical", Marks: 76 },
+	{ Student_ID: 9, Student_Name: "Yash", Department: "Civil", Marks: 83 },
+	{ Student_ID: 10, Student_Name: "Pooja", Department: "Civil", Marks: 79 }
+	])
+	
+	1.db.Student_Data.aggregate([
+	{
+		$group: {
+		_id: "$Department",
+		Average_Marks: { $avg: "$Marks" }
+		}
+	}
+	])
+	
+	2.db.Student_Data.aggregate([
+	{
+		$group: {
+		_id: "$Department",
+		Total_Students: { $sum: 1 }
+		}
+	}
+	])
+	
+	3.db.Student_Data.aggregate([
+	{ $sort: { Department: 1, Marks: -1 } },
+	{
+		$group: {
+		_id: "$Department",
+		Student_ID: { $first: "$Student_ID" },
+		Student_Name: { $first: "$Student_Name" },
+		Highest_Marks: { $first: "$Marks" }
+		}
+	},
+	{ $sort: { Highest_Marks: -1 } }
+	])
+	
+	4.db.Student_Data.createIndex({ Student_ID: 1 })
+	
+	5.db.Student_Data.createIndex({ Student_Name: 1, Department: 1 })
+	
+	6.db.Student_Data.dropIndex({ Student_ID: 1 })
+	
+	7.db.Student_Data.dropIndex({ Student_Name: 1, Department: 1 })
+
+
+8.TOPIC:Cursors
+A.PB5
+	1.DELIMITER $$
+	CREATE PROCEDURE GetProductsInRange(
+		IN min_price INT,
+		IN max_price INT
+	)
+	BEGIN
+		DECLARE done INT DEFAULT 0;
+		DECLARE p_id INT;
+		DECLARE p_name VARCHAR(50);
+		DECLARE p_type VARCHAR(50);
+		DECLARE p_price INT;
+
+		DECLARE prod_cursor CURSOR FOR
+			SELECT Product_id, Product_Name, Product_Type, Price
+			FROM Products
+			WHERE Price BETWEEN min_price AND max_price
+			AND Product_Type = 'Apparel';
+
+		DECLARE CONTINUE HANDLER FOR NOT FOUND SET done = 1;
+
+		OPEN prod_cursor;
+
+		read_loop: LOOP
+			FETCH prod_cursor INTO p_id, p_name, p_type, p_price;
+			IF done THEN
+				LEAVE read_loop;
+			END IF;
+
+			SELECT p_id, p_name, p_type, p_price;
+		END LOOP;
+
+		CLOSE prod_cursor;
+	END$$
+	DELIMITER ;
+	
+	#CALL GetProductsInRange(1000, 5000);
+	
+	2.DELIMITER $$
+	CREATE PROCEDURE GetProductsAbove5000()
+	BEGIN
+		DECLARE done INT DEFAULT 0;
+		DECLARE p_id INT;
+		DECLARE p_name VARCHAR(50);
+		DECLARE p_type VARCHAR(50);
+		DECLARE p_price INT;
+	
+		DECLARE prod_cursor CURSOR FOR
+			SELECT Product_id, Product_Name, Product_Type, Price
+			FROM Products
+			WHERE Price > 5000;
+
+		DECLARE CONTINUE HANDLER FOR NOT FOUND SET done = 1;
+
+		OPEN prod_cursor;
+
+		read_loop: LOOP
+			FETCH prod_cursor INTO p_id, p_name, p_type, p_price;
+			IF done THEN
+				LEAVE read_loop;
+			END IF;
+
+			SELECT p_id, p_name, p_type, p_price;
+		END LOOP;
+
+		CLOSE prod_cursor;
+	END$$
+	DELIMITER ;
+	
+	#CALL GetProductsAbove5000();
+	
+	3.DELIMITER $$
+	CREATE PROCEDURE UpdatePrice()
+	BEGIN
+		UPDATE Products
+		SET Price = Price + 1000;
+
+		SELECT ROW_COUNT() AS Rows_Updated;
+	END$$
+
+	DELIMITER ;
+
+	#CALL UpdatePrice();
+	
+B.PB10
+	
+	1.DELIMITER $$
+
+CREATE PROCEDURE GetHighSalaryEmployees()
+BEGIN
+    DECLARE done INT DEFAULT 0;
+    DECLARE v_id INT;
+    DECLARE v_name VARCHAR(50);
+    DECLARE v_salary INT;
+
+    DECLARE emp_cursor CURSOR FOR
+        SELECT Emp_id, Emp_Name, Salary
+        FROM Employee
+        WHERE Salary > 50000;
+
+    DECLARE CONTINUE HANDLER FOR NOT FOUND SET done = 1;
+
+    OPEN emp_cursor;
+
+    read_loop: LOOP
+        FETCH emp_cursor INTO v_id, v_name, v_salary;
+
+        IF done THEN
+            LEAVE read_loop;
+        END IF;
+
+        SELECT v_id AS Emp_id, v_name AS Emp_Name, v_salary AS Salary;
+    END LOOP;
+
+    CLOSE emp_cursor;
+END$$
+
+DELIMITER ;
+	
+	#CALL GetHighSalaryEmployees();
+	
+	2.DELIMITER $$
+
+CREATE PROCEDURE CountEmployees()
+BEGIN
+    SELECT COUNT(*) AS Total_Employees
+    FROM Employee;
+END$$
+
+DELIMITER ;
+	
+	#CALL CountEmployees();
+	
+	3.DELIMITER $$
+
+CREATE PROCEDURE GetSalaryById(IN input_id INT)
+BEGIN
+    DECLARE done INT DEFAULT 0;
+    DECLARE v_salary INT;
+
+    DECLARE emp_cursor CURSOR FOR
+        SELECT Salary
+        FROM Employee
+        WHERE Emp_id = input_id;
+
+    DECLARE CONTINUE HANDLER FOR NOT FOUND SET done = 1;
+
+    OPEN emp_cursor;
+
+    FETCH emp_cursor INTO v_salary;
+
+    IF done = 0 THEN
+        SELECT v_salary AS Salary;
+    ELSE
+        SELECT 'Employee not found' AS Message;
+    END IF;
+
+    CLOSE emp_cursor;
+END$$
+
+DELIMITER ;
+
+	#CALL GetSalaryById(101);
+
+9.Topic:Unnamed Block
+
+A.PB15
